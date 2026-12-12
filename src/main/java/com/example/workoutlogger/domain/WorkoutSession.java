@@ -46,6 +46,8 @@ public class WorkoutSession {
 
     @Column(columnDefinition = "TEXT")
     private String notes;
+    private Long activeMillis;   // banked time from finished segments
+    private Instant resumedAt;   // start of current running segment; null when paused/ended
 
     /* ===============================
        Constructors
@@ -59,15 +61,45 @@ public class WorkoutSession {
         this.id = id;
         this.startTime = startTime;
         this.status = status;
+        this.activeMillis = 0L;
+        this.resumedAt = startTime;
     }
 
     /* ===============================
        Domain behavior
        =============================== */
 
+    public void pause(Instant now) {
+        if (resumedAt == null) return;
+        bank(now);
+        this.status = "PAUSED";
+    }
+
+    public void resume(Instant now) {
+        if (resumedAt != null || endTime != null) return;
+        this.resumedAt = now;
+        this.status = "IN_PROGRESS";
+    }
+
     public void end(Instant endTime) {
+        if (resumedAt != null) bank(endTime);
         this.endTime = endTime;
         this.status = "COMPLETED";
+    }
+
+    private void bank(Instant now) {
+        activeMillis += java.time.Duration.between(resumedAt, now).toMillis();
+        resumedAt = null;
+    }
+
+    public long getActiveMillis(Instant now) {
+        if (activeMillis == null) {   // sessions created before this feature
+            Instant until = endTime != null ? endTime : now;
+            return java.time.Duration.between(startTime, until).toMillis();
+        }
+        long total = activeMillis;
+        if (resumedAt != null) total += java.time.Duration.between(resumedAt, now).toMillis();
+        return total;
     }
 
     /* ===============================
@@ -100,6 +132,14 @@ public class WorkoutSession {
 
     public void setTemplate(WorkoutTemplate template) {
         this.template = template;
+    }
+
+    public Instant getResumedAt() {
+        return resumedAt;
+    }
+
+    public Long getBankedMillis() {
+        return activeMillis;
     }
 
     public String getNotes() {
