@@ -155,8 +155,11 @@
 </div>
 
 <!-- sticky End Workout bar -->
-<div class="end-bar">
-    <button class="btn btn--danger" onclick="endWorkout()" style="font-size:1rem; padding:.7rem 2rem;">⏹ End Workout</button>
+<div class="end-bar" style="gap:.75rem;">
+    <button class="btn btn--secondary" id="pauseBtn" onclick="togglePause()"
+            style="font-size:1rem; padding:.7rem 2rem;">⏸ Pause</button>
+    <button class="btn btn--danger" onclick="endWorkout()"
+            style="font-size:1rem; padding:.7rem 2rem;">⏹ End Workout</button>
 </div>
 
 <!-- ============================================================
@@ -168,15 +171,9 @@
    =============================== */
 
 const sessionId = document.getElementById("sessionId")?.value;
-const workoutStartTime = new Date([[${startTimeMillis}]]);
+let bankedMillis    = [[${bankedMillis}]];
+let resumedAtMillis = [[${resumedAtMillis}]];   // 0 when paused
 
-if (!sessionId) {
-    console.error("Session ID not found in DOM");
-}
-
-if (isNaN(workoutStartTime.getTime())) {
-    console.error("Invalid workoutStartTime injected from server");
-}
 
 /* ===============================
    Utility
@@ -196,15 +193,44 @@ function updateWorkoutTimer() {
     const timerEl = document.getElementById("workoutTimer");
     if (!timerEl) return;
 
-    const elapsedMs = Date.now() - workoutStartTime.getTime();
-    if (isNaN(elapsedMs)) return;
+    const elapsedMs = bankedMillis + (resumedAtMillis > 0 ? Date.now() - resumedAtMillis : 0);
 
-    const totalSeconds = Math.floor(elapsedMs / 1000);
+    const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
-
     timerEl.innerText = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+}
+
+function applyPauseUI() {
+    const paused = resumedAtMillis === 0;
+    const btn = document.getElementById("pauseBtn");
+    btn.textContent = paused ? "▶ Resume" : "⏸ Pause";
+    btn.className = paused ? "btn btn--green" : "btn btn--secondary";
+    document.getElementById("workoutTimer").style.opacity = paused ? 0.5 : 1;
+    document.querySelectorAll(".set-block input, .set-block button")
+        .forEach(el => el.disabled = paused);
+    if (paused) {
+        stopRestTimer();
+        document.getElementById("restTimer").style.display = "none";
+    }
+}
+
+function togglePause() {
+    const paused = resumedAtMillis === 0;
+    fetch(`/api/workout-sessions/${sessionId}/${paused ? "resume" : "pause"}`, { method: "PUT" })
+        .then(r => {
+            if (!r.ok) throw new Error();
+            if (paused) {
+                resumedAtMillis = Date.now();
+            } else {
+                bankedMillis += Date.now() - resumedAtMillis;
+                resumedAtMillis = 0;
+            }
+            applyPauseUI();
+            updateWorkoutTimer();
+        })
+        .catch(() => alert("Could not update pause state."));
 }
 
 function startWorkoutTimer() {
@@ -419,10 +445,12 @@ document.querySelectorAll('form').forEach(form => {
         saveNotes();
     });
 })();
+
+
 /* ===============================
    START EVERYTHING
    =============================== */
-
+applyPauseUI()
 startWorkoutTimer();
 loadSummary();
 summaryPoller = setInterval(loadSummary, 3000);

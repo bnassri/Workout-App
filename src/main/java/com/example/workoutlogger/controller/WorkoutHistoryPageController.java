@@ -5,7 +5,7 @@ import com.example.workoutlogger.service.WorkoutSessionService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +28,7 @@ public class WorkoutHistoryPageController {
             Map<String, Object> map = new HashMap<>();
             map.put("id", s.getId());
             map.put("startMillis", s.getStartTime() != null ? s.getStartTime().toEpochMilli() : 0L);
-            map.put("endMillis", s.getEndTime() != null ? s.getEndTime().toEpochMilli() : 0L);
+            map.put("activeMillis", s.getActiveMillis(Instant.now()));
             map.put("totalSets", s.getSets() != null ? s.getSets().size() : 0);
             map.put("totalVolume", s.getSets() != null ?
                     s.getSets().stream().mapToDouble(set -> set.getReps() * set.getWeight()).sum() : 0);

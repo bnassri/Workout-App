@@ -50,9 +50,8 @@
                 <tr th:each="s : ${sessions}">
                     <td>
                         <span class="start" th:attr="data-millis=${s.startMillis}" style="font-weight:600;">N/A</span>
-                        <span class="end" th:attr="data-millis=${s.endMillis}" style="display:none;"></span>
                     </td>
-                    <td class="duration" style="color:var(--text-dim);">N/A</td>
+                    <td class="duration" th:attr="data-millis=${s.activeMillis}" style="color:var(--text-dim);">N/A</td>
                     <td th:text="${s.totalSets}" style="font-weight:600;">0</td>
                     <td>
                         <span th:text="${s.totalVolume}" style="font-weight:600;"></span>
@@ -75,12 +74,11 @@
 const rows = document.querySelectorAll('tbody tr');
 
 rows.forEach(row => {
-    const startEl = row.querySelector('.start');
-    const endEl   = row.querySelector('.end');
+    const startEl    = row.querySelector('.start');
     const durationEl = row.querySelector('.duration');
 
-    const startMillis = parseInt(startEl.dataset.millis, 10);
-    const endMillis   = parseInt(endEl.dataset.millis, 10);
+    const startMillis  = parseInt(startEl.dataset.millis, 10);
+    const activeMillis = parseInt(durationEl.dataset.millis, 10);
 
     function formatDate(ms) {
         if (!ms) return "N/A";
@@ -93,17 +91,12 @@ rows.forEach(row => {
 
     startEl.innerText = formatDate(startMillis);
 
-    if (startMillis && endMillis) {
-        const diffMs = endMillis - startMillis;
-        const totalSeconds = Math.floor(diffMs / 1000);
-        const hours   = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
-        durationEl.innerText =
-            `${String(hours).padStart(2,"0")}:${String(minutes).padStart(2,"0")}:${String(seconds).padStart(2,"0")}`;
-    } else {
-        durationEl.innerText = "—";
-    }
+    const totalSeconds = Math.floor(activeMillis / 1000);
+    const hours   = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    durationEl.innerText =
+        `${String(hours).padStart(2,"0")}:${String(minutes).padStart(2,"0")}:${String(seconds).padStart(2,"0")}`;
 });
 </script>
 

@@ -77,7 +77,19 @@ public class WorkoutSessionService {
         return savedSession; // ✅ THIS MUST BE savedSession
     }
 
+    @Transactional
+    public WorkoutSession pauseSession(UUID sessionId) {
+        WorkoutSession session = getSession(sessionId);
+        session.pause(Instant.now());
+        return repository.save(session);
+    }
 
+    @Transactional
+    public WorkoutSession resumeSession(UUID sessionId) {
+        WorkoutSession session = getSession(sessionId);
+        session.resume(Instant.now());
+        return repository.save(session);
+    }
 
     public WorkoutSet addSet(UUID sessionId, AddWorkoutSetRequest request) {
         WorkoutSession session = repository.findById(sessionId)
@@ -185,9 +197,7 @@ public class WorkoutSessionService {
             throw new IllegalStateException("Workout has not ended yet");
         }
 
-        long durationSeconds = Duration
-                .between(session.getStartTime(), session.getEndTime())
-                .getSeconds();
+        long durationSeconds = session.getActiveMillis(session.getEndTime()) / 1000;
 
         int totalSets = session.getSets().size();
 

@@ -26,6 +26,18 @@ public class WorkoutSessionAPIController {
         return workoutSessionService.startSession();
     }
 
+    @PutMapping("/{id}/pause")
+    public ResponseEntity<Void> pause(@PathVariable UUID id) {
+        workoutSessionService.pauseSession(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/{id}/resume")
+    public ResponseEntity<Void> resume(@PathVariable UUID id) {
+        workoutSessionService.resumeSession(id);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/{sessionId}")
     public WorkoutSession getSession(@PathVariable UUID sessionId) {
         return workoutSessionService.getSession(sessionId);

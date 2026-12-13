@@ -29,11 +29,12 @@
         <div class="stat">
             <div class="stat__label">Duration</div>
             <div class="stat__value" th:text="${summary.durationSeconds != null ?
-                T(java.lang.String).format('%02d:%02d',
+                T(java.lang.String).format('%02d:%02d:%02d',
+                    summary.durationSeconds / 3600,
                     (summary.durationSeconds % 3600) / 60,
                     summary.durationSeconds % 60)
-                : 'N/A'}">00:00</div>
-            <div class="stat__unit">min : sec</div>
+                : 'N/A'}">00:00:00</div>
+            <div class="stat__unit">hr : min : sec</div>
         </div>
         <div class="stat">
             <div class="stat__label">Total Sets</div>

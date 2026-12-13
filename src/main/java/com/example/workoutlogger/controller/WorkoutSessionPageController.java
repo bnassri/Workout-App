@@ -106,6 +106,10 @@ public class WorkoutSessionPageController {
         model.addAttribute("session", session);
         model.addAttribute("sessionId", session.getId());
         model.addAttribute("startTimeMillis", session.getStartTime().toEpochMilli());
+        model.addAttribute("bankedMillis",
+                session.getBankedMillis() == null ? 0L : session.getBankedMillis());
+        model.addAttribute("resumedAtMillis",
+                session.getResumedAt() != null ? session.getResumedAt().toEpochMilli() : 0L);
         model.addAttribute("setsByExercise", setsByExercise);
 
         return "workout-session";
